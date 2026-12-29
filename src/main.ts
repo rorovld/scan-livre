@@ -320,9 +320,10 @@ $('importer').onchange = () => {
 // ---- Une page
 
 let pageOuverte = '';
+let imageMontree = '';
 const dialoguePage = $<HTMLDialogElement>('page');
 dialoguePage.onclose = () => {
-  pageOuverte = '';
+  pageOuverte = imageMontree = '';
   mettreImage($<HTMLImageElement>('page-image'), undefined);
 };
 const courante = () => pages.find((p) => p.id === pageOuverte);
@@ -344,10 +345,14 @@ async function montrerPage(id: string) {
   $<HTMLButtonElement>('page-apres').disabled = i === pages.length - 1;
   $<HTMLButtonElement>('page-coins').disabled = !p.photoId;
   $<HTMLButtonElement>('page-tourner').disabled = p.etat === 'attente' || p.etat === 'echec';
+  // Le texte vient d'être lu, par exemple : l'image affichée est déjà la bonne.
+  const cle = `${id}/${p.version}/${p.etat}`;
+  if (cle === imageMontree) return;
+  imageMontree = cle;
   const blob =
     (p.etat !== 'echec' ? await store.image(id) : undefined) ??
     (p.photoId ? await store.photo(p.photoId) : undefined);
-  if (pageOuverte === id) mettreImage($<HTMLImageElement>('page-image'), blob);
+  if (imageMontree === cle) mettreImage($<HTMLImageElement>('page-image'), blob);
 }
 
 const voisine = (pas: number) => {

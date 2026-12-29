@@ -178,7 +178,11 @@ const scenarios: Record<string, [string, (page: Page) => Promise<void>]> = {
         await i.decode();
         return [i.naturalWidth, i.naturalHeight];
       });
-    const [w, h] = await taille();
+    let [w, h] = [0, 0];
+    await attendre('image affichée', async () => {
+      [w, h] = await taille().catch(() => [0, 0]);
+      return w > 0;
+    }, 20_000);
     await page.locator('#page-tourner').click();
     await attendre('page tournée', async () => (await taille().catch(() => [0, 0]))[0] === h, 20_000);
     assert.deepEqual(await taille(), [h, w]);
