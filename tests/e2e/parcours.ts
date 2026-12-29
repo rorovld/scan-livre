@@ -213,6 +213,10 @@ const scenarios: Record<string, [string, (page: Page) => Promise<void>]> = {
     // Recadrer à la main : on tire le premier coin.
     await ouvrir(3);
     await page.locator('#page-coins').click();
+    await page.locator('.coin').first().waitFor();
+    // La position des coins dépend de la photo affichée.
+    await attendre('photo d’origine affichée', () =>
+      page.locator('#coins-image').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), 20_000);
     const coin = (await page.locator('.coin').first().boundingBox())!;
     await page.mouse.move(coin.x + 24, coin.y + 24);
     await page.mouse.down();
