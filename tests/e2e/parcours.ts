@@ -299,12 +299,39 @@ const scenarios: Record<string, [string, (page: Page) => Promise<void>]> = {
     assert.equal(Number(n), 300);
     unlinkSync(pdf);
   }],
+  i: ['livre ouvert et courbé : deux pages lisibles, gauche avant droite', async (page) => {
+    execFileSync('python3', [join(racine, 'outils/double_page.py')], { stdio: 'inherit' });
+    await livre(page);
+    await camera(page);
+    await page.locator('#mode-double').click();
+    await page.locator('#fermer-camera').click();
+    await page.locator('#importer').setInputFiles(join(sortie, 'double.jpg'));
+    await traitees(page, 2);
+    for (const n of [0, 1]) {
+      await page.locator('.vignette').nth(n).click();
+      await page.locator('#page-image[src]').waitFor();
+      await capture(page, `12-courbe-${n + 1}`);
+      console.log(`  page ${n + 1} : ${await page.locator('#page-message').textContent()}`);
+      await page.locator('#page-fermer').click();
+    }
+    await page.locator('#exporter').click();
+    await page.locator('#creer-pdf').click();
+    const lien = page.locator('#telecharger-texte');
+    await lien.waitFor({ timeout: LONG });
+    const texte = await page.evaluate(
+      async () => (await fetch((document.getElementById('telecharger-texte') as HTMLAnchorElement).href)).text(),
+    );
+    const mots = ['facteur', 'meunier', 'barques', 'cloche'].map((m) => texte.split(m).length - 1);
+    console.log(`  mots retrouvés (sur 15 chacun) : ${mots.join(', ')}`);
+    assert(/PAGE 1[^]*PAGE 2/.test(texte), `Pages absentes ou inversées : ${texte.slice(0, 300)}`);
+    if (reel) assert(mots.every((m) => m >= 13), 'Texte mal lu après aplatissement');
+  }],
 };
 
 let echecs = 0;
 try {
   for (const [cle, [titre, jouer]] of Object.entries(scenarios)) {
-    if (!(process.env.SCENARIOS ?? 'abcdefgh').includes(cle)) continue;
+    if (!(process.env.SCENARIOS ?? 'abcdefghi').includes(cle)) continue;
     const contexte = await navigateur.newContext({
       viewport: { width: 412, height: 915 },
       hasTouch: true,
