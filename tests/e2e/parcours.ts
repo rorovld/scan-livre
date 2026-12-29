@@ -352,7 +352,9 @@ try {
     page.on('console', (m) => {
       const ou = m.location().url;
       // onnxruntime écrit ses avertissements « [W:onnxruntime » sur la sortie d'erreur.
-      if (m.type() === 'error' && !/\[W:onnxruntime|^Estimating resolution/.test(m.text()) && !ou.endsWith('favicon.ico'))
+      if (m.type() === 'error' && !/\[W:onnxruntime|^Estimating resolution/.test(m.text()) &&
+        // Notes de Tesseract sur une zone au bord de l'image. Le texte lu est vérifié dans a, f et i.
+        !(ou.includes('/ocr/tesseract-core') && /^Error in (box|pix)\w+:/.test(m.text())) && !ou.endsWith('favicon.ico'))
         erreurs.push(`console : ${m.text()} (${ou})`);
     });
     console.log(`(${cle}) ${titre}…`);
