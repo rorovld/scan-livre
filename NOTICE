@@ -1,0 +1,7 @@
+scan-livre
+
+Le dossier src/moteur/ et les modèles ONNX viennent de Flattener
+(https://github.com/deveworld/flattener, version web 1.1.0), licence Apache-2.0.
+src/camera.ts et src/pdf.ts sont adaptés de Flattener : la caméra reste ouverte entre
+deux photos, le PDF s'écrit sans charger les images et contient une couche de texte.
+L'OCR utilise Tesseract.js (Apache-2.0) et ses données de langue.

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111827" />
+    <title>Scan livre</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icones/icone-192.png" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="accueil">
+      <header>
+        <h1>Mes livres</h1>
+        <button id="installer" class="discret" hidden>Installer l’app</button>
+      </header>
+      <ul id="livres"></ul>
+      <p id="vide" class="aide">
+        Crée un livre, photographie les pages à la suite, puis récupère un seul PDF dans l’ordre. Tout
+        reste sur ton téléphone.
+      </p>
+      <p id="espace" class="aide"></p>
+      <footer><button id="nouveau-livre" class="principal">Nouveau livre</button></footer>
+    </main>
+
+    <main id="livre" hidden>
+      <header>
+        <button id="retour" class="discret" aria-label="Retour aux livres">←</button>
+        <input id="titre" aria-label="Titre du livre" maxlength="120" autocomplete="off" />
+        <button id="ouvrir-reglages" class="discret">Réglages</button>
+      </header>
+      <p id="etat" role="status"></p>
+      <div id="pages"></div>
+      <p id="livre-vide" class="aide">Aucune page. Appuie sur « Scanner » pour commencer.</p>
+      <footer>
+        <label class="bouton"
+          >Importer<input id="importer" type="file" accept="image/*" multiple
+        /></label>
+        <button id="ouvrir-camera" class="principal">Scanner</button>
+        <button id="exporter">PDF</button>
+      </footer>
+    </main>
+
+    <dialog id="camera" aria-label="Caméra">
+      <div id="viseur">
+        <video id="video" playsinline muted></video>
+        <div id="calque">
+          <svg id="calque-svg"><path id="contour" /></svg>
+          <div id="reliure"></div>
+        </div>
+        <div id="camera-erreur" hidden>
+          <p id="camera-erreur-texte"></p>
+          <button id="camera-reessayer">Réessayer</button>
+        </div>
+      </div>
+      <div class="haut">
+        <button id="fermer-camera">Terminé</button>
+        <strong id="compteur">0 page</strong>
+        <span id="camera-titre"></span>
+      </div>
+      <p id="camera-etat" role="status"></p>
+      <div class="bas">
+        <div class="modes">
+          <button id="mode-double" aria-pressed="false">Double page</button>
+          <button id="mode-auto" aria-pressed="false">Auto</button>
+          <button id="lampe" aria-pressed="false" hidden>Lampe</button>
+        </div>
+        <div id="decompte">
+          <button id="declencher" aria-label="Prendre la photo" disabled></button>
+        </div>
+        <div class="apercu"><img id="derniere" alt="Dernière photo" hidden /></div>
+      </div>
+    </dialog>
+
+    <dialog id="page" aria-label="Page">
+      <header>
+        <button id="page-fermer" class="discret" aria-label="Fermer">✕</button>
+        <button id="page-avant" class="discret" aria-label="Page précédente">←</button>
+        <strong id="page-numero"></strong>
+        <button id="page-apres" class="discret" aria-label="Page suivante">→</button>
+      </header>
+      <div id="page-vue"><img id="page-image" alt="" /></div>
+      <p id="page-message" role="status"></p>
+      <div class="actions">
+        <button id="page-ok" hidden>C’est bon</button>
+        <button id="page-reprendre">Reprendre</button>
+        <button id="page-tourner">Tourner</button>
+        <button id="page-coins">Recadrer</button>
+        <button id="page-inserer">Insérer après</button>
+        <button id="page-deplacer">Déplacer</button>
+        <button id="page-supprimer" class="danger">Supprimer</button>
+      </div>
+    </dialog>
+
+    <dialog id="coins" aria-label="Recadrer">
+      <p class="aide">Glisse les 4 points sur les coins de la page.</p>
+      <div id="coins-vue">
+        <div id="coins-cadre">
+          <img id="coins-image" alt="Photo d’origine" />
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon id="coins-forme" /></svg>
+          <button class="coin" aria-label="Coin haut gauche"></button>
+          <button class="coin" aria-label="Coin haut droit"></button>
+          <button class="coin" aria-label="Coin bas droit"></button>
+          <button class="coin" aria-label="Coin bas gauche"></button>
+        </div>
+        <canvas id="loupe" width="120" height="120" hidden></canvas>
+      </div>
+      <div class="actions">
+        <button id="coins-annuler">Annuler</button>
+        <button id="coins-auto">Automatique</button>
+        <button id="coins-valider" class="principal">Valider</button>
+      </div>
+    </dialog>
+
+    <dialog id="reglages" aria-label="Réglages du livre">
+      <h2>Réglages du livre</h2>
+      <label
+        >Rendu
+        <select id="couleur">
+          <option value="propre">Fond blanc, couleurs gardées</option>
+          <option value="gris">Fond blanc, noir et gris</option>
+          <option value="original">Couleurs d’origine</option>
+        </select></label
+      >
+      <label
+        >Langue du texte
+        <select id="langue">
+          <option value="fra">Français</option>
+          <option value="eng">Anglais</option>
+          <option value="fra+eng">Français et anglais</option>
+          <option value="spa">Espagnol</option>
+          <option value="deu">Allemand</option>
+        </select></label
+      >
+      <label class="case"
+        ><input id="ocr" type="checkbox" /> Reconnaître le texte en arrière-plan</label
+      >
+      <label class="case"
+        ><input id="doigts" type="checkbox" /> Effacer les doigts au bord de la page (à vérifier après
+        coup)</label
+      >
+      <button id="liberer">Supprimer les photos d’origine</button>
+      <button id="supprimer-livre" class="danger">Supprimer ce livre</button>
+      <div class="actions"><button id="reglages-fermer" class="principal">Fermer</button></div>
+    </dialog>
+
+    <dialog id="export" aria-label="Créer le PDF">
+      <h2>Créer le PDF</h2>
+      <p id="export-resume"></p>
+      <label class="case"
+        ><input id="ocr-export" type="checkbox" /> Texte cherchable et copiable (OCR)</label
+      >
+      <p id="export-etat" role="status"></p>
+      <progress id="export-barre" max="1" value="0" hidden></progress>
+      <div id="export-pret" hidden>
+        <a id="telecharger-pdf" class="bouton principal">Télécharger le PDF</a>
+        <button id="partager-pdf" hidden>Partager</button>
+        <a id="telecharger-texte" class="bouton" hidden>Texte seul (.txt)</a>
+      </div>
+      <div class="actions">
+        <button id="export-fermer">Fermer</button>
+        <button id="creer-pdf" class="principal">Créer le PDF</button>
+      </div>
+    </dialog>
+
+    <dialog id="question">
+      <p id="question-texte"></p>
+      <input id="question-nombre" type="number" inputmode="numeric" min="1" hidden />
+      <div class="actions">
+        <button id="question-non">Annuler</button>
+        <button id="question-oui" class="principal">OK</button>
+      </div>
+    </dialog>
+    <p id="toast" role="status" popover="manual"></p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

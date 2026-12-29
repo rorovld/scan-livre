@@ -1,0 +1,31 @@
+{
+  "name": "scan-livre",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "types": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "e2e": "node --import tsx tests/e2e/parcours.ts",
+    "predev": "node outils/copier-ocr.mjs",
+    "prebuild": "node outils/copier-ocr.mjs"
+  },
+  "dependencies": {
+    "@tesseract.js-data/deu": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/fra": "^1.0.0",
+    "@tesseract.js-data/spa": "^1.0.0",
+    "onnxruntime-web": "^1.23.2",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "playwright-core": "^1.66.1",
+    "tsx": "^4.23.18",
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  }
+}
