@@ -672,6 +672,29 @@ dialogueExport.onclose = () => {
   file.reveiller();
 };
 
+/**
+ * Sur Android, Chrome ouvre un PDF téléchargé dans un nouvel onglet. Depuis l'app installée,
+ * cet onglet reste vide (about:blank). La fenêtre « Enregistrer » du téléphone l'évite.
+ */
+const fenetreEnregistrer = () =>
+  /Android/.test(navigator.userAgent)
+    ? (window as { showSaveFilePicker?(o: { suggestedName: string }): Promise<FileSystemFileHandle> })
+        .showSaveFilePicker
+    : undefined;
+
+async function enregistrer(contenu: Blob, nom: string) {
+  try {
+    const fichier = await fenetreEnregistrer()!.call(window, { suggestedName: nom });
+    dire('Enregistrement…');
+    const sortie = await fichier.createWritable();
+    await sortie.write(contenu);
+    await sortie.close();
+    dire(`${nom} est enregistré.`);
+  } catch (e) {
+    if ((e as Error)?.name !== 'AbortError') dire('Enregistrement impossible. Utilise « Partager ».');
+  }
+}
+
 bouton('creer-pdf', async () => {
   const l = livre;
   if (!l) return;
@@ -745,6 +768,11 @@ bouton('creer-pdf', async () => {
       a.href = url;
       a.download = `${nom}.${extension}`;
       a.hidden = false;
+      a.onclick = (e) => {
+        if (!fenetreEnregistrer()) return;
+        e.preventDefault();
+        void enregistrer(contenu, a.download);
+      };
     };
     lier('telecharger-pdf', pdf, 'pdf');
     $('telecharger-texte').hidden = true;

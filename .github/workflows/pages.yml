@@ -57,7 +57,7 @@ jobs:
         timeout-minutes: 15
         run: |
           python3 outils/camera_factice.py
-          for s in abd ce fghi; do
+          for s in abd cej fghi; do
             (SCENARIOS=$s node --import tsx tests/e2e/parcours.ts --reel > "/tmp/$s.log" 2>&1 || touch "/tmp/$s.echec") &
           done
           wait

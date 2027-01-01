@@ -2,7 +2,7 @@
 // SCENARIOS=ab limite aux scénarios cités ; CHROMIUM=/chemin force le navigateur.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright-core';
@@ -334,12 +334,59 @@ const scenarios: Record<string, [string, (page: Page) => Promise<void>]> = {
     assert(/PAGE 1[^]*PAGE 2/.test(texte), `Pages absentes ou inversées : ${texte.slice(0, 300)}`);
     if (reel) assert(mots.every((m) => m >= 13), 'Texte mal lu après aplatissement');
   }],
+  j: ['Android : le PDF passe par la fenêtre Enregistrer, sans nouvel onglet', async (page) => {
+    await livre(page);
+    await page.locator('#importer').setInputFiles(pages.slice(0, 2));
+    await traitees(page, 2);
+    await page.locator('#exporter').click();
+    await page.locator('#ocr-export').uncheck();
+    await page.locator('#creer-pdf').click();
+    const lien = page.locator('#telecharger-pdf');
+    await lien.waitFor({ timeout: LONG });
+    // La fenêtre du téléphone est remplacée par un vrai fichier du stockage privé du navigateur.
+    await page.evaluate(() => {
+      const w = window as any;
+      Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 16) Chrome/143 Mobile' });
+      w.demandes = [];
+      w.reponse = 'AbortError';
+      w.showSaveFilePicker = async (options: { suggestedName: string }) => {
+        w.demandes.push(options.suggestedName);
+        if (w.reponse) throw new DOMException('', w.reponse);
+        return (await navigator.storage.getDirectory()).getFileHandle('essai.pdf', { create: true });
+      };
+    });
+    let sorties = 0;
+    page.on('download', () => sorties++);
+    page.context().on('page', () => sorties++);
+    const toast = page.locator('#toast'),
+      demandes = () => page.evaluate(() => (window as any).demandes as string[]);
+    // Fenêtre fermée sans choisir : aucun message. Autre erreur : un message qui propose Partager.
+    await lien.click();
+    await attendre('première demande', async () => (await demandes()).length === 1, 5000);
+    assert(!/impossible/i.test((await toast.textContent()) ?? ''), 'Annuler ne doit pas afficher une erreur');
+    await page.evaluate(() => ((window as any).reponse = 'NotAllowedError'));
+    await lien.click();
+    await attendre('message d’erreur', async () => /impossible/i.test((await toast.textContent()) ?? ''), 5000);
+    await page.evaluate(() => ((window as any).reponse = ''));
+    await lien.click();
+    await attendre('message de fin', async () => /enregistré/i.test((await toast.textContent()) ?? ''), 10_000);
+    const octets = await page.evaluate(async () => {
+      const f = await (await (await navigator.storage.getDirectory()).getFileHandle('essai.pdf')).getFile();
+      return Array.from(new Uint8Array(await f.arrayBuffer()));
+    });
+    const pdf = join(sortie, 'android.pdf');
+    writeFileSync(pdf, Buffer.from(octets));
+    const n = execFileSync('python3', ['-c', 'import sys,pypdf;print(len(pypdf.PdfReader(sys.argv[1]).pages))', pdf], { encoding: 'utf8' });
+    assert.equal(Number(n), 2);
+    assert((await demandes()).every((nom) => nom.endsWith('.pdf')), 'Nom proposé sans .pdf');
+    assert.equal(sorties, 0, 'Un téléchargement ou un onglet s’est ouvert');
+  }],
 };
 
 let echecs = 0;
 try {
   for (const [cle, [titre, jouer]] of Object.entries(scenarios)) {
-    if (!(process.env.SCENARIOS ?? 'abcdefghi').includes(cle)) continue;
+    if (!(process.env.SCENARIOS ?? 'abcdefghij').includes(cle)) continue;
     const contexte = await navigateur.newContext({
       viewport: { width: 412, height: 915 },
       hasTouch: true,
